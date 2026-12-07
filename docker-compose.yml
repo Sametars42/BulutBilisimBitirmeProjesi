@@ -1,0 +1,32 @@
+services:
+  cloudpulse:
+    build: .
+    container_name: cloudpulse-app
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    volumes:
+      - cloudpulse_data:/app/instance
+    depends_on:
+      - database
+
+  database:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cloudpulse-sql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    # SQL Server container needs substantial RAM. Do not run this service
+    # on a 1 GiB EC2 instance; use a separate DB host or managed SQL service.
+    profiles: ["with-sqlserver"]
+
+volumes:
+  cloudpulse_data:
+  sql_data:
