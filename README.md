@@ -1,118 +1,51 @@
-# CloudPulse — Dağıtık Sunucu Yönetim ve Otomasyon Platformu
+Proje Adı: AWS Bulut Tabanlı Dağıtık Sunucu Yönetim ve Otomasyon Platformu
+Hazırlayan: 2516601030
+Bölüm: Bulut Bilişim Operatörlüğü
 
-Bu depo, proje için Flask tabanlı web paneli ve REST API başlangıç uygulamasıdır. Ekran görüntüsündeki dosya düzeni korunmuştur: `templates/`, `app.py`, `Dockerfile`, `docker-compose.yml`, `requirements.txt`. Ek olarak statik dosyalar, C# Agent başlangıcı ve yapılandırma örneği bulunur.
+1. PROJE ÖZETİ
+ 
+Bu proje; veri merkezleri, bulut altyapıları ve yerel ağlarda (On-Premise) bulunan fiziksel ve sanal sunucuların AWS (Amazon Web Services) üzerinde barındırılan merkezi bir Web Yönetim Paneli aracılığıyla izlenmesini, yönetilmesini ve güvenliğinin sağlanmasını amaçlayan bulut yerleşik (Cloud-Native) bir yönetim platformudur. 
+Proje; Proxmox VE, Portainer, Datadog ve Zabbix gibi kurumsal izleme ve yönetim platformlarının sunduğu yetenekleri C# Ajan (Agent) Mimarisi, REST API, MS SQL Server ve AWS Bulut Altyapısı bileşenleriyle uçtan uca hayata geçirmeyi hedefler.
 
-## Klasör yapısı
+2. PROBLEM TANIMI VE PROJENİN AMACI
+2.1. Problem Tanımı
 
-```text
-CloudPulse_Full_Project/
-├── templates/
-│   ├── index.html
-│   └── login.html
-├── static/
-│   ├── css/style.css
-│   └── js/app.js
-├── agent-dotnet/
-│   ├── CloudPulseAgent.csproj
-│   ├── Program.cs
-│   └── README.md
-├── app.py
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-├── .env.example
-└── README.md
-```
+Çoklu sunucu barındıran altyapılarda sunucuların kaynak kullanımlarını (CPU, RAM, Disk, Ağ) ayrı ayrı izlemek, servisleri (SSH, Docker, Windows/Linux Servisleri) farklı araçlar üzerinden yönetmek ve ağ güvenlik kurallarını elle yapılandırmak zaman kaybına ve yönetim karmaşasına yol açmaktadır.
 
-## İçerik ve mevcut durum
+2.2. Projenin Amacı
+•	Merkezi Bulut Yönetimi: AWS EC2 üzerinde çalışan Web Arayüzü ile tüm fiziksel ve sanal sunucuları tek ekrandan kontrol etmek. 
+•	Ajan (Agent) Mimarisi: Yönetilecek uzak sunucularda çalışan hafif C# konsol/servis ajanları ile anlık sistem metriklerini (CPU, RAM, Disk, Ağ) toplayıp bulut ortamına aktarmak. 
+•	Web Tabanlı Terminal ve Servis Yönetimi: Tarayıcı üzerinden SSH bağlantısı kurarak sunucularda komut çalıştırmak, servisleri ve süreçleri yönetmek. 
+•	Gelişmiş İzleme ve Alarm: Metrikleri zaman serisi grafiklerine dökerek kritik eşik aşımlarında ve sunucu kesintilerinde anlık uyarı üretmek. 
+•	Ağ ve Güvenlik Otomasyonu: Güvenlik duvarı (Firewall) kurallarını, port açma/kapatma ve IP engelleme işlemlerini uzaktan yönetmek. 
+•	Konteyner Mimarisi (Docker & VM): Docker container'larının yaşam döngüsünü (başlat/durdur/log izle) ve sanal makineleri kontrol etmek. 
 
-- Yönetici oturum açma ve oturumu kapatma.
-- Sunucu envanterine sunucu ekleme/listeleme/silme API'leri.
-- Agent için API anahtarı kontrolü olan heartbeat ve metrik alma uçları.
-- SQLAlchemy veri modelleri: `Servers`, `PerformanceLogs`, `Alerts` karşılıkları.
-- Dashboard'da envanter, son CPU/RAM/Disk değerleri ve alarm sayısı.
-- Dockerfile ve Docker Compose yapılandırması.
-- .NET Agent için örnek başlangıç projesi.
 
-**Önemli:** Bu bir ilk çalışan iskelet/sürümüdür. Web terminali, SSH komut çalıştırma, Windows/Linux servislerini başlatma-durdurma, gerçek firewall kuralı değiştirme, Docker container lifecycle ve VM kontrolü henüz uygulanmamıştır. Arayüzde bu alanlar açıkça devre dışı/bilgilendirme durumundadır. Güvenlik için web API üzerinden gelişigüzel shell komutu çalıştırma eklenmemiştir.
 
-## Yerel çalıştırma (Windows)
+3. SİSTEM MİMARİSİ VE TEKNOLOJİ YIĞINI (TECH STACK)
+3.1. Kullanılan Teknolojiler
 
-1. Python 3.11 veya 3.12 kurun.
-2. Proje klasöründe terminal açın.
-3. Sanal ortam oluşturun ve etkinleştirin:
+•	Bulut Altyapısı: AWS EC2— Ubuntu / Windows Server. 
+•	Merkezi Web Arayüzü (Dashboard): HTML5, CSS3, JavaScript / Blazor / React. 
+•	Backend & API Katmanı: C# ASP.NET Core Web API. 
+•	Ajan Yazılımı (Remote Agent): C# .NET Core Console Application / Background Service. 
+•	Veritabanı: MS SQL Server (CloudPulseDB). 
+•	Protokoller & İletişim: REST API (JSON / HTTP POST), SSH, Websocket (Canlı veri akışı), ICMP Ping. 
 
-   ```powershell
-   py -m venv .venv
-   .venv\Scripts\activate
-   ```
+3.2. Mimari Çalışma Şeması
 
-4. Paketleri yükleyin:
+1)   Ajan Katmanı: Yönetilen fiziksel/sanal sunucularda çalışan C# Ajanı, sistem sayaçlarını  okur ve metrikleri hazırlayarak AWS EC2'deki API'ye düzenli aralıklarla POST eder. 
+2)   Bulut Veri Katmanı (AWS EC2 & SQL): AWS üzerindeki API gelen metrikleri doğrular ve MS SQL Server veritabanındaki tablolara (Servers, PerformanceLogs, Alerts) işler. 
+3)  Yönetim Katmanı: Sistem yöneticisi web arayüzüne bağlanarak sunucuların durumunu canlı izler, grafikler üzerinden analiz yapar ve SSH/API aracılığıyla sunuculara komut gönderir.
 
-   ```powershell
-   pip install -r requirements.txt
-   ```
+4. MODÜLER GELİŞTİRME YOL HARİTASI 
 
-5. `.env.example` dosyasını `.env` olarak kopyalayın. Güçlü bir `SECRET_KEY`, `ADMIN_PASSWORD` ve `AGENT_API_KEY` belirleyin.
-6. Uygulamayı başlatın:
+V1 — Server Management (AWS Tabanlı Web Envanter Yönetimi) 
+ V2 — Server Access & Management (Web SSH & Servis Kontrolü)
+V3 — Monitoring & Alerting (Canlı İzleme ve Uyarı Sistemi) 
+V4 — Network & Security (Güvenlik Duvarı & Ağ Yönetimi) 
+V5 — Docker & Virtualization (Konteyner & VM Yönetimi)  
 
-   ```powershell
-   python app.py
-   ```
-
-7. Tarayıcıdan `http://127.0.0.1:5000` adresini açın.
-
-Geliştirme varsayılanı SQLite kullanır. Üretimde `.env` içindeki `DATABASE_URL` değerini SQL Server bağlantı dizesiyle değiştirin. SQL Server için sunucuda uygun Microsoft ODBC Driver kurulu olmalıdır.
-
-## Docker
-
-`.env.example` dosyasını `.env` olarak kopyalayıp zorunlu değerleri değiştirin. Yalnızca uygulama servisini başlatmak için:
-
-```bash
-docker compose up --build -d cloudpulse
-```
-
-SQL Server Compose servisi `with-sqlserver` profiline bağlıdır:
-
-```bash
-docker compose --profile with-sqlserver up --build -d
-```
-
-**AWS notu:** Önceden kurduğunuz `t3.micro` yaklaşık 1 GiB RAM sınıfındadır. SQL Server container'ını aynı makinede çalıştırmak uygun değildir ve bellek yetersizliği yaratabilir. Bu EC2 üzerinde ilk aşamada uygulamayı çalıştırın; SQL Server'ı ayrı bir sunucuda veya yönetilen veritabanı hizmetinde konumlandırın. Uygulama için 5000 portunu internete doğrudan açmak yerine Nginx/HTTPS reverse proxy ve uygun AWS Security Group kuralları kullanın.
-
-## Agent API
-
-Agent isteklerinde `X-Agent-Key` başlığı zorunludur.
-
-Heartbeat örneği:
-
-```bash
-curl -X POST http://SERVER:5000/api/agent/heartbeat \
-  -H "Content-Type: application/json" \
-  -H "X-Agent-Key: YOUR_AGENT_API_KEY" \
-  -d '{"name":"Ubuntu-Node-01","host":"10.0.0.12","os":"Ubuntu 24.04"}'
-```
-
-Metrik örneği:
-
-```bash
-curl -X POST http://SERVER:5000/api/agent/metrics \
-  -H "Content-Type: application/json" \
-  -H "X-Agent-Key: YOUR_AGENT_API_KEY" \
-  -d '{"host":"10.0.0.12","cpu_percent":24.5,"ram_percent":61.2,"disk_percent":42.0,"network_in_bytes":1200,"network_out_bytes":800}'
-```
-
-## Güvenlik yapılacakları
-
-- Varsayılan/parola örneklerini kullanmayın; tüm secret değerlerini değiştirin.
-- HTTPS, CSRF koruması, rate limiting, audit log, rol tabanlı yetkilendirme ve güvenli secret yönetimi ekleyin.
-- Agent API anahtarlarını sunucu başına ayrı üretin ve döndürün.
-- SSH/servis/Docker işlemlerini yalnızca izin listesi, rol kontrolü, denetim kaydı ve Agent tarafında doğrulama ile tasarlayın.
-- SQL Server'ı internete açmayın; yalnızca uygulama sunucusundan erişime izin verin.
-
-## Sonraki geliştirme sırası
-
-1. AWS EC2 üzerinde uygulamayı HTTPS arkasında yayınlamak.
 2. SQL Server bağlantısını ve migration sistemini tamamlamak.
 3. C# Agent'ı gerçek CPU/RAM/Disk/Network ölçümleriyle tamamlamak.
 4. Metrik geçmişi, eşik kuralları ve alarm üretimini eklemek.
